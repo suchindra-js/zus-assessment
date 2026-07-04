@@ -1,24 +1,19 @@
-FROM golang:1.23-alpine AS builder
+FROM golang:1.26-alpine AS builder
 
-ENV GOTOOLCHAIN=auto
-
-WORKDIR /src
+WORKDIR /app
 
 COPY go.mod go.sum ./
 RUN go mod download
 
 COPY . .
 
-RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /bin/api ./cmd/api
-RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /bin/worker ./cmd/worker
+RUN go build -o api ./cmd/api
+RUN go build -o worker ./cmd/worker
 
 FROM alpine:3.21
 
-RUN apk add --no-cache ca-certificates
-
 WORKDIR /app
 
-COPY --from=builder /bin/api /app/api
-COPY --from=builder /bin/worker /app/worker
+COPY --from=builder /app/api /app/worker ./
 
-CMD ["/app/api"]
+CMD ["./api"]

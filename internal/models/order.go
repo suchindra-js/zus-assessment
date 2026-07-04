@@ -25,33 +25,11 @@ func (s OrderStatus) Valid() bool {
 	}
 }
 
-func (s OrderStatus) AllowedTransitions() []OrderStatus {
-	switch s {
-	case OrderStatusReceived:
-		return []OrderStatus{OrderStatusPreparing}
-	case OrderStatusPreparing:
-		return []OrderStatus{OrderStatusReady}
-	case OrderStatusReady:
-		return []OrderStatus{OrderStatusCompleted}
-	default:
-		return nil
-	}
-}
-
-func (s OrderStatus) CanTransitionTo(next OrderStatus) bool {
-	for _, allowed := range s.AllowedTransitions() {
-		if allowed == next {
-			return true
-		}
-	}
-	return false
-}
-
 type Order struct {
 	ID         uuid.UUID   `json:"id"`
 	Status     OrderStatus `json:"status"`
 	TotalCents int         `json:"total_cents"`
-	Items      []OrderItem `json:"items,omitempty"`
+	Items      []OrderItem `json:"order_items"`
 	CreatedAt  time.Time   `json:"created_at"`
 	UpdatedAt  time.Time   `json:"updated_at"`
 }

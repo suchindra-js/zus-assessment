@@ -7,6 +7,7 @@ import (
 	"zus-assessment/internal/config"
 	"zus-assessment/internal/db"
 	"zus-assessment/internal/handler"
+	"zus-assessment/internal/queue"
 )
 
 func main() {
@@ -27,7 +28,10 @@ func main() {
 		log.Fatalf("initialize database: %v", err)
 	}
 
-	r := handler.NewRouter(pool)
+	queueClient := queue.NewClient(cfg.RedisAddr)
+	defer queueClient.Close()
+
+	r := handler.NewRouter(pool, queueClient)
 
 	log.Printf("api listening on :%s", cfg.HTTPPort)
 	if err := r.Run(":" + cfg.HTTPPort); err != nil {

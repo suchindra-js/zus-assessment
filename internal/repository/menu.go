@@ -101,3 +101,63 @@ func (r *MenuRepository) GetMenuItemByID(ctx context.Context, id uuid.UUID) (Men
 
 	return item, nil
 }
+
+func (r *MenuRepository) GetMenuItemsByIDs(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]MenuItemWithCategory, error) {
+	items := make(map[uuid.UUID]MenuItemWithCategory, len(ids))
+	if len(ids) == 0 {
+		return items, nil
+	}
+
+	rows, err := r.pool.Query(ctx, `
+		SELECT
+			m.id,
+			c.id,
+			c.name,
+			m.name,
+			m.description,
+			m.price_cents,
+			m.is_active,
+			m.is_available
+		FROM menu_items m
+		JOIN categories c ON m.category_id = c.id
+		WHERE m.id = ANY($1)`, ids)
+	if err != nil {
+		return nil, fmt.Errorf("get menu items by ids: %w", err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var item MenuItemWithCategory
+		if err := rows.Scan(
+			&item.ID,
+			&item.CategoryID,
+			&item.CategoryName,
+			&item.Name,
+			&item.Description,
+			&item.PriceCents,
+			&item.IsActive,
+			&item.IsAvailable,
+		); err != nil {
+			return nil, fmt.Errorf("scan menu item: %w", err)
+		}
+		items[item.ID] = item
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("get menu items by ids: %w", err)
+	}
+
+	return items, nil
+}
+
+func (r *MenuRepository) UpdateMenuItemAvailability(ctx context.Context, id uuid.UUID, isAvailable bool) error {
+	var returnedID uuid.UUID
+	err := r.pool.QueryRow(ctx, `UPDATE menu_items SET is_available = $2 WHERE id = $1 RETURNING id`, id, isAvailable).Scan(&returnedID)
+	if err == pgx.ErrNoRows {
+		return ErrNotFound
+	}
+	if err != nil {
+		return fmt.Errorf("update menu item availability: %w", err)
+	}
+
+	return nil
+}

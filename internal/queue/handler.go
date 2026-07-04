@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"log"
+	"log/slog"
 
 	"github.com/hibiken/asynq"
 )
@@ -15,8 +15,12 @@ func HandleOrderPlaced(ctx context.Context, task *asynq.Task) error {
 		return fmt.Errorf("unmarshal order placed payload: %w", err)
 	}
 
-	log.Printf("order placed: id=%s total_cents=%d item_count=%d placed_at=%s",
-		payload.OrderID, payload.TotalCents, payload.ItemCount, payload.PlacedAt)
+	slog.Info("order placed",
+		slog.String("order_id", payload.OrderID),
+		slog.String("status", payload.Status),
+		slog.Time("created_at", payload.CreatedAt),
+		slog.Any("items", payload.Items),
+	)
 
 	return nil
 }

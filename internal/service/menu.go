@@ -97,3 +97,12 @@ func (s *MenuService) GetMenuItemByID(ctx context.Context, id uuid.UUID) (MenuIt
 		IsAvailable:  item.IsAvailable,
 	}, nil
 }
+
+func (s *MenuService) PatchMenuItemByID(ctx context.Context, id uuid.UUID, isAvailable bool) error {
+	err := s.repo.UpdateMenuItemAvailability(ctx, id, isAvailable)
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
