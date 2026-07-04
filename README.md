@@ -1,3 +1,7 @@
+# Setup Instruction
+
+- run `docker compose up --build`
+
 # Design Questions
 
 ## 1. API Contract Decisions
